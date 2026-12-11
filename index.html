@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f5d50">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Leseliste">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Leseliste</title>
+<style>
+:root{
+  --bg:#f6f3ec; --card:#fff; --ink:#1f2a26; --muted:#6b746f; --line:#e4dfd3;
+  --brand:#2f5d50; --brand-ink:#fff; --accent:#e8a13a; --danger:#b3402a;
+  --reading:#2f6fb0; --done:#2f7d4f; --stopped:#9a5a2b; --planned:#7a6aa8; --unclear:#8a8a8a;
+  --warn-bg:#fff3cd; --warn-ink:#6b5200;
+  --radius:14px; --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#141816;--card:#1e2421;--ink:#e9ece9;--muted:#9aa39e;--line:#2d3531;
+    --brand:#4f8f7c;--warn-bg:#3d3418;--warn-ink:#f3d98a;}
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);
+  font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:5;background:var(--brand);color:var(--brand-ink);
+  padding:calc(10px + var(--safe-t)) 16px 10px}
+.top{display:flex;align-items:center;gap:8px}
+.top h1{font-size:20px;margin:0;flex:1}
+.top small{opacity:.8;font-weight:400;font-size:14px}
+.iconbtn{background:rgba(255,255,255,.15);border:0;color:inherit;width:42px;height:42px;
+  border-radius:12px;font-size:20px;cursor:pointer}
+.search{margin-top:10px;width:100%;border:0;border-radius:12px;padding:10px 12px;
+  background:rgba(255,255,255,.95);color:#1f2a26}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:10px 16px 4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;
+  padding:7px 13px;font-size:14px;cursor:pointer;white-space:nowrap}
+.chip.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.chip .n{opacity:.7;margin-left:4px}
+.row{display:flex;gap:8px;padding:6px 16px}
+.row select{flex:1;min-width:0;border:1px solid var(--line);background:var(--card);
+  border-radius:10px;padding:8px}
+main{padding:4px 12px calc(110px + var(--safe-b))}
+.banner{margin:8px 4px;padding:10px 12px;border-radius:12px;background:var(--warn-bg);
+  color:var(--warn-ink);font-size:14px;display:flex;gap:10px;align-items:center}
+.banner button{margin-left:auto;border:0;background:var(--warn-ink);color:var(--warn-bg);
+  border-radius:8px;padding:6px 10px;cursor:pointer;flex:none}
+h2.group{font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);
+  margin:18px 6px 8px;display:flex;justify-content:space-between}
+.card{background:var(--card);border-radius:var(--radius);padding:12px 14px;margin:8px 0;
+  box-shadow:0 1px 2px rgba(0,0,0,.06);border-left:5px solid var(--unclear);cursor:pointer}
+.card[data-s=lese]{border-left-color:var(--reading)}
+.card[data-s=gelesen]{border-left-color:var(--done)}
+.card[data-s=abgebrochen]{border-left-color:var(--stopped)}
+.card[data-s=geplant]{border-left-color:var(--planned)}
+.card .t{font-weight:600;font-size:17px}
+.card .a{color:var(--muted);font-size:14px}
+.meta{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--muted);margin-top:6px}
+.badge{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;
+  background:var(--line);color:var(--ink);margin-right:4px}
+.badge.check{background:var(--warn-bg);color:var(--warn-ink)}
+.note{font-size:13px;color:var(--muted);margin-top:6px;white-space:pre-wrap;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.prog{height:6px;background:var(--line);border-radius:3px;margin-top:8px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--reading)}
+.actions{display:flex;gap:8px;margin-top:10px}
+.btn{border:0;border-radius:10px;padding:10px 14px;font-weight:600;cursor:pointer;
+  background:var(--line);color:var(--ink)}
+.btn.primary{background:var(--brand);color:#fff}
+.btn.danger{background:transparent;color:var(--danger);border:1px solid var(--danger)}
+.btn.block{width:100%;padding:14px;font-size:16px}
+.fab{position:fixed;right:18px;bottom:calc(20px + var(--safe-b));width:64px;height:64px;
+  border-radius:50%;border:0;background:var(--accent);color:#1f2a26;font-size:34px;
+  box-shadow:0 6px 16px rgba(0,0,0,.25);cursor:pointer;z-index:6}
+.empty{text-align:center;color:var(--muted);padding:40px 20px}
+/* Vollbild-Sheets */
+.sheet{position:fixed;inset:0;background:var(--bg);z-index:20;display:none;flex-direction:column}
+.sheet.open{display:flex}
+.sheet header{display:flex;align-items:center;gap:8px}
+.sheet header h1{flex:1;font-size:18px;margin:0}
+.sheet .body{flex:1;overflow-y:auto;padding:16px 16px calc(24px + var(--safe-b))}
+label.f{display:block;font-size:13px;color:var(--muted);margin:14px 0 4px}
+.in{width:100%;border:1px solid var(--line);background:var(--card);border-radius:10px;
+  padding:12px;font-size:16px}
+textarea.in{min-height:90px;resize:vertical}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ck{display:flex;align-items:center;gap:8px;font-size:14px;margin-top:6px;color:var(--muted)}
+.ck input{width:20px;height:20px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{border:1px solid var(--line);background:var(--card);border-radius:10px;
+  padding:9px 12px;cursor:pointer;font-size:14px}
+.seg button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.hint{font-size:13px;color:var(--danger);margin-top:4px;min-height:1em}
+.menu .item{display:block;width:100%;text-align:left;background:var(--card);border:0;
+  border-radius:12px;padding:14px;margin:8px 0;cursor:pointer}
+.menu .item b{display:block}
+.menu .item span{font-size:13px;color:var(--muted)}
+.info{font-size:13px;color:var(--muted);margin:16px 4px;line-height:1.6}
+.toast{position:fixed;left:50%;bottom:calc(100px + var(--safe-b));transform:translateX(-50%);
+  background:#222;color:#fff;padding:10px 14px;border-radius:10px;z-index:30;display:none;
+  gap:12px;align-items:center;max-width:90vw;font-size:14px}
+.toast.show{display:flex}
+.toast button{background:none;border:0;color:var(--accent);font-weight:700;cursor:pointer}
+@media (min-width:700px){main,.chips,.row,.sheet .body{max-width:680px;margin-left:auto;margin-right:auto}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>Leseliste <small id="count"></small></h1>
+    <button class="iconbtn" id="menuBtn" aria-label="Daten &amp; Sicherung">⋯</button>
+  </div>
+  <input class="search" id="q" type="search" placeholder="Titel, Autor, Notiz suchen …" autocomplete="off">
+</header>
+<div class="chips" id="chips"></div>
+<div class="row">
+  <select id="year" aria-label="Jahr"></select>
+  <select id="sort" aria-label="Sortierung">
+    <option value="end">Neueste zuerst</option>
+    <option value="endAsc">Älteste zuerst</option>
+    <option value="title">Titel A–Z</option>
+    <option value="author">Autor A–Z</option>
+  </select>
+</div>
+<main id="list"></main>
+<button class="fab" id="addBtn" aria-label="Buch hinzufügen">+</button>
+
+<!-- Formular -->
+<section class="sheet" id="form">
+  <header>
+    <button class="iconbtn" data-close aria-label="Schließen">✕</button>
+    <h1 id="formTitle">Buch</h1>
+    <button class="btn primary" id="saveBtn">Speichern</button>
+  </header>
+  <div class="body">
+    <label class="f" for="fTitle">Titel *</label>
+    <input class="in" id="fTitle" autocomplete="off">
+    <label class="f" for="fAuthor">Autor/in</label>
+    <input class="in" id="fAuthor" autocomplete="off" list="authors">
+    <datalist id="authors"></datalist>
+    <label class="f">Status</label>
+    <div class="seg" id="fStatus"></div>
+    <div class="two">
+      <div>
+        <label class="f" for="fStart">Begonnen</label>
+        <input class="in" id="fStart" type="date">
+        <label class="ck"><input type="checkbox" id="fStartApprox"> ungefähr</label>
+      </div>
+      <div>
+        <label class="f" for="fEnd">Beendet</label>
+        <input class="in" id="fEnd" type="date">
+        <label class="ck"><input type="checkbox" id="fEndApprox"> ungefähr</label>
+      </div>
+    </div>
+    <div class="hint" id="dateHint"></div>
+    <div class="two">
+      <div><label class="f" for="fPages">Seiten gesamt</label>
+        <input class="in" id="fPages" type="number" inputmode="numeric" min="0"></div>
+      <div><label class="f" for="fRead">Davon gelesen</label>
+        <input class="in" id="fRead" type="number" inputmode="numeric" min="0" placeholder="optional"></div>
+    </div>
+    <label class="f" for="fNote">Notiz</label>
+    <textarea class="in" id="fNote"></textarea>
+    <label class="ck"><input type="checkbox" id="fCheck"> Eintrag noch prüfen</label>
+    <div style="margin-top:28px"><button class="btn danger block" id="delBtn">Buch löschen</button></div>
+  </div>
+</section>
+
+<!-- Daten-Menü -->
+<section class="sheet" id="menu">
+  <header>
+    <button class="iconbtn" data-close aria-label="Schließen">✕</button>
+    <h1>Daten &amp; Sicherung</h1>
+  </header>
+  <div class="body menu">
+    <button class="item" id="mExport"><b>💾 Sicherung erstellen</b><span>Alle Bücher als Datei speichern oder teilen (z. B. per Mail, in Google Drive/iCloud)</span></button>
+    <button class="item" id="mImport"><b>📂 Sicherung / Liste importieren</b><span>JSON- oder CSV-Datei laden – auch die Datei der alten PC-Version</span></button>
+    <button class="item" id="mCsv"><b>📊 Als CSV exportieren</b><span>Für Excel / Tabellenprogramme</span></button>
+    <button class="item" id="mWipe"><b style="color:var(--danger)">🗑 Alle Daten löschen</b><span>Leert die Liste auf diesem Handy</span></button>
+    <input type="file" id="fileIn" accept=".json,.csv,.txt,application/json,text/csv,text/plain" hidden>
+    <div class="info" id="infoBox"></div>
+  </div>
+</section>
+
+<div class="toast" id="toast"><span id="toastMsg"></span><button id="toastBtn"></button></div>
+
+<script>
+'use strict';
+const KEY = 'leseliste.v1', META = 'leseliste.meta';
+const STATUS = {
+  lese:        {label:'Lese gerade'},
+  gelesen:     {label:'Gelesen'},
+  abgebrochen: {label:'Abgebrochen'},
+  geplant:     {label:'Geplant'},
+  unklar:      {label:'Unklar'}
+};
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+
+/* ---------- Speicher (nur lokal auf dem Gerät) ---------- */
+let books = [], meta = {};
+function load(){
+  try { books = JSON.parse(localStorage.getItem(KEY)) || []; } catch { books = []; }
+  try { meta = JSON.parse(localStorage.getItem(META)) || {}; } catch { meta = {}; }
+}
+function save(){
+  localStorage.setItem(KEY, JSON.stringify(books));
+  meta.lastChange = new Date().toISOString();
+  saveMeta();
+}
+function saveMeta(){ localStorage.setItem(META, JSON.stringify(meta)); }
+
+/* ---------- Hilfsfunktionen Datum ---------- */
+function fmt(iso, approx){
+  if (!iso) return '';
+  const [y, m, d] = iso.split('-');
+  return (approx ? '~' : '') + `${d}.${m}.${y}`;
+}
+function days(a, b){
+  if (!a || !b) return null;
+  const n = Math.round((Date.parse(b) - Date.parse(a)) / 864e5) + 1;
+  return n > 0 ? n : null;
+}
+function yearOf(b){
+  if (b.status === 'lese') return 'lese';
+  const d = b.end || (b.status !== 'geplant' ? b.start : '');
+  return d ? d.slice(0, 4) : 'ohne';
+}
+
+/* ---------- Filter & Liste ---------- */
+let state = { status: 'alle', year: 'alle', sort: 'end', q: '' };
+function counts(){
+  const c = { alle: books.length, pruefen: 0 };
+  for (const k in STATUS) c[k] = 0;
+  for (const b of books){ c[b.status] = (c[b.status] || 0) + 1; if (b.check) c.pruefen++; }
+  return c;
+}
+function renderChips(){
+  const c = counts();
+  const defs = [['alle','Alle'],['lese','Lese gerade'],['gelesen','Gelesen'],['geplant','Geplant'],
+    ['abgebrochen','Abgebrochen'],['unklar','Unklar'],['pruefen','⚠ Prüfen']];
+  $('#chips').innerHTML = defs.filter(([k]) => k === 'alle' || c[k])
+    .map(([k, l]) => `<button class="chip ${state.status === k ? 'on' : ''}" data-k="${k}">${l}<span class="n">${c[k]}</span></button>`).join('');
+  const years = [...new Set(books.map(b => (b.end || b.start || '').slice(0, 4)).filter(Boolean))].sort().reverse();
+  if (state.year !== 'alle' && !years.includes(state.year)) state.year = 'alle';
+  $('#year').innerHTML = '<option value="alle">Alle Jahre</option>' +
+    years.map(y => `<option ${state.year === y ? 'selected' : ''}>${y}</option>`).join('');
+  $('#count').textContent = books.length ? `· ${books.length}` : '';
+  $('#authors').innerHTML = [...new Set(books.map(b => b.author).filter(Boolean))].sort()
+    .map(a => `<option value="${esc(a)}">`).join('');
+}
+function visible(){
+  const q = state.q.trim().toLowerCase();
+  return books.filter(b => {
+    if (state.status === 'pruefen' ? !b.check : (state.status !== 'alle' && b.status !== state.status)) return false;
+    if (state.year !== 'alle' && !((b.end || '').startsWith(state.year) || (b.start || '').startsWith(state.year))) return false;
+    if (q && !`${b.title} ${b.author} ${b.note}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+function sorted(arr){
+  const key = b => b.end || b.start || '';
+  const coll = new Intl.Collator('de');
+  const f = {
+    end: (a, b) => key(b).localeCompare(key(a)) || coll.compare(a.title, b.title),
+    endAsc: (a, b) => (key(a) || '9999').localeCompare(key(b) || '9999') || coll.compare(a.title, b.title),
+    title: (a, b) => coll.compare(a.title, b.title),
+    author: (a, b) => coll.compare(a.author || '~', b.author || '~') || coll.compare(a.title, b.title)
+  }[state.sort];
+  return arr.slice().sort(f);
+}
+function card(b){
+  const d = days(b.start, b.end);
+  const dates = b.start || b.end
+    ? `📅 ${fmt(b.start, b.startApprox) || '?'} – ${b.end ? fmt(b.end, b.endApprox) : (b.status === 'lese' ? 'heute' : '?')}` : '';
+  let pages = '';
+  if (b.pagesRead != null && b.pages && b.pagesRead < b.pages) pages = `📖 ${b.pagesRead} / ${b.pages} S.`;
+  else if (b.pages) pages = `📖 ${b.pages} S.`;
+  const running = b.status === 'lese' && b.start ? days(b.start, today()) : null;
+  const pct = b.status === 'lese' && b.pages && b.pagesRead ? Math.min(100, Math.round(b.pagesRead / b.pages * 100)) : null;
+  return `<article class="card" data-id="${b.id}" data-s="${b.status}">
+    <div class="t">${esc(b.title)}</div>
+    ${b.author ? `<div class="a">${esc(b.author)}</div>` : ''}
+    <div class="meta">
+      <span><span class="badge">${STATUS[b.status].label}</span>${b.check ? '<span class="badge check">⚠ prüfen</span>' : ''}</span>
+      ${dates ? `<span>${dates}</span>` : ''}
+      ${d ? `<span>⏱ ${d} ${d === 1 ? 'Tag' : 'Tage'}</span>` : running ? `<span>⏱ seit ${running} ${running === 1 ? 'Tag' : 'Tagen'}</span>` : ''}
+      ${pages ? `<span>${pages}</span>` : ''}
+    </div>
+    ${pct != null ? `<div class="prog"><i style="width:${pct}%"></i></div>` : ''}
+    ${b.note ? `<div class="note">${esc(b.note)}</div>` : ''}
+    ${b.status === 'lese' ? `<div class="actions"><button class="btn primary" data-done="${b.id}">✓ Fertig gelesen</button><button class="btn" data-progress="${b.id}">Seite …</button></div>` : ''}
+  </article>`;
+}
+function render(){
+  renderChips();
+  const list = sorted(visible());
+  let html = backupBanner();
+  if (!books.length){
+    html += `<div class="empty"><p style="font-size:44px;margin:0">📚</p><p>Noch keine Bücher.</p>
+      <p>Tippe auf <b>+</b>, um ein Buch hinzuzufügen,<br>oder importiere deine bisherige Liste über <b>⋯</b>.</p></div>`;
+  } else if (!list.length){
+    html += `<div class="empty">Keine Treffer für diese Auswahl.</div>`;
+  } else if (state.sort === 'title' || state.sort === 'author'){
+    html += list.map(card).join('');
+  } else {
+    const groups = new Map();
+    for (const b of list){ const k = yearOf(b); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(b); }
+    const order = [...groups.keys()].sort((a, b) => {
+      const r = k => k === 'lese' ? 'z9999' : k === 'ohne' ? '0' : k;
+      return state.sort === 'end' ? r(b).localeCompare(r(a)) : (a === 'lese' ? -1 : b === 'lese' ? 1 : r(a).localeCompare(r(b)));
+    });
+    for (const k of order){
+      const g = groups.get(k);
+      const label = k === 'lese' ? 'Lese ich gerade' : k === 'ohne' ? 'Ohne Datum' : k;
+      const done = g.filter(b => b.status === 'gelesen').length;
+      const n = `${g.length} ${g.length === 1 ? 'Buch' : 'Bücher'}`;
+      const sub = k === 'lese' || k === 'ohne' || done === g.length ? n : done ? `${n} · ${done} gelesen` : n;
+      html += `<h2 class="group"><span>${label}</span><span>${sub}</span></h2>` + g.map(card).join('');
+    }
+  }
+  $('#list').innerHTML = html;
+}
+function backupBanner(){
+  if (!books.length || !meta.lastChange) return '';
+  const last = meta.lastBackup ? Date.parse(meta.lastBackup) : 0;
+  if (last >= Date.parse(meta.lastChange)) return '';
+  const age = last ? Math.floor((Date.now() - last) / 864e5) : null;
+  if (age !== null && age < 14) return '';
+  return `<div class="banner">💾 ${age === null ? 'Noch keine Sicherung erstellt.' : `Letzte Sicherung vor ${age} Tagen.`}
+    <button id="bannerBackup">Jetzt sichern</button></div>`;
+}
+
+/* ---------- Formular ---------- */
+let editing = null, fStatus = 'lese';
+function setStatus(s){
+  fStatus = s;
+  $('#fStatus').innerHTML = Object.entries(STATUS)
+    .map(([k, v]) => `<button type="button" class="${k === s ? 'on' : ''}" data-st="${k}">${v.label}</button>`).join('');
+}
+function openForm(id){
+  editing = id ? books.find(b => b.id === id) : null;
+  const b = editing || { title: '', author: '', status: 'lese', start: today(), end: '', pages: null, pagesRead: null, note: '' };
+  $('#formTitle').textContent = editing ? 'Buch bearbeiten' : 'Neues Buch';
+  $('#fTitle').value = b.title; $('#fAuthor').value = b.author || '';
+  $('#fStart').value = b.start || ''; $('#fEnd').value = b.end || '';
+  $('#fStartApprox').checked = !!b.startApprox; $('#fEndApprox').checked = !!b.endApprox;
+  $('#fPages').value = b.pages ?? ''; $('#fRead').value = b.pagesRead ?? '';
+  $('#fNote').value = b.note || ''; $('#fCheck').checked = !!b.check;
+  $('#delBtn').style.display = editing ? '' : 'none';
+  setStatus(b.status); checkDates();
+  openSheet('#form');
+  if (!editing) setTimeout(() => $('#fTitle').focus(), 50);
+}
+function checkDates(){
+  const s = $('#fStart').value, e = $('#fEnd').value;
+  $('#dateHint').textContent = s && e && e < s ? '⚠ Das Enddatum liegt vor dem Startdatum.' : '';
+}
+function readForm(){
+  const num = v => v === '' ? null : Math.max(0, parseInt(v, 10) || 0);
+  return {
+    title: $('#fTitle').value.trim(), author: $('#fAuthor').value.trim(), status: fStatus,
+    start: $('#fStart').value, end: $('#fEnd').value,
+    startApprox: $('#fStartApprox').checked, endApprox: $('#fEndApprox').checked,
+    pages: num($('#fPages').value), pagesRead: num($('#fRead').value),
+    note: $('#fNote').value.trim(), check: $('#fCheck').checked
+  };
+}
+function submitForm(){
+  const d = readForm();
+  if (!d.title){ $('#fTitle').focus(); toast('Bitte einen Titel eingeben.'); return; }
+  if (d.start && d.end && d.end < d.start && !confirm('Das Enddatum liegt vor dem Startdatum. Trotzdem speichern?')) return;
+  if (d.pages && d.pagesRead > d.pages){ toast('„Davon gelesen“ ist größer als die Seitenzahl.'); return; }
+  const now = new Date().toISOString();
+  if (editing) Object.assign(editing, d, { updated: now });
+  else books.push({ id: uid(), ...d, created: now, updated: now });
+  save(); closeSheets(); render();
+  toast(editing ? 'Gespeichert.' : 'Buch hinzugefügt.');
+}
+function finish(id){
+  const b = books.find(x => x.id === id); if (!b) return;
+  const prev = { ...b };
+  b.status = 'gelesen'; b.end = today(); b.endApprox = false;
+  if (b.pages) b.pagesRead = null;
+  b.updated = new Date().toISOString();
+  save(); render();
+  toast(`„${b.title}“ als gelesen markiert.`, 'Rückgängig', () => { Object.assign(b, prev); save(); render(); });
+}
+function progress(id){
+  const b = books.find(x => x.id === id); if (!b) return;
+  const v = prompt(`Bis zu welcher Seite hast du gelesen?${b.pages ? ` (von ${b.pages})` : ''}`, b.pagesRead ?? '');
+  if (v === null) return;
+  const n = parseInt(v, 10);
+  if (isNaN(n) || n < 0) return toast('Bitte eine Zahl eingeben.');
+  b.pagesRead = n; b.updated = new Date().toISOString(); save(); render();
+}
+function del(){
+  if (!editing) return;
+  const b = editing, idx = books.indexOf(b);
+  books.splice(idx, 1); save(); closeSheets(); render();
+  toast(`„${b.title}“ gelöscht.`, 'Rückgängig', () => { books.splice(idx, 0, b); save(); render(); });
+}
+
+/* ---------- Sheets & Toast ---------- */
+function openSheet(sel){
+  $(sel).classList.add('open');
+  history.pushState({ sheet: sel }, '');
+}
+function closeSheets(fromPop){
+  const open = document.querySelector('.sheet.open');
+  document.querySelectorAll('.sheet').forEach(s => s.classList.remove('open'));
+  if (open && !fromPop && history.state && history.state.sheet) history.back();
+}
+window.addEventListener('popstate', () => closeSheets(true)); // Zurück-Taste (Android) schließt Formular
+let toastTimer;
+function toast(msg, btn, fn){
+  $('#toastMsg').textContent = msg;
+  const b = $('#toastBtn'); b.textContent = btn || ''; b.style.display = btn ? '' : 'none';
+  b.onclick = () => { $('#toast').classList.remove('show'); fn && fn(); };
+  $('#toast').classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => $('#toast').classList.remove('show'), btn ? 6000 : 2500);
+}
+
+/* ---------- Export ---------- */
+function stamp(){ return today(); }
+async function deliver(name, text, type){
+  const file = new File([text], name, { type });
+  if (navigator.canShare && navigator.canShare({ files: [file] })){
+    try { await navigator.share({ files: [file], title: name }); return true; }
+    catch (e) { if (e.name === 'AbortError') return false; }
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(file); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  return true;
+}
+async function exportJson(){
+  const data = JSON.stringify({ app: 'Leseliste', version: 1, exported: new Date().toISOString(), books }, null, 2);
+  if (await deliver(`leseliste-${stamp()}.json`, data, 'application/json')){
+    meta.lastBackup = new Date().toISOString(); saveMeta(); render(); renderInfo();
+    toast('Sicherung erstellt.');
+  }
+}
+function exportCsv(){
+  const cols = ['Titel','Autor','Status','Begonnen','Beendet','Seiten','Gelesene Seiten','Lesedauer (Tage)','Notiz','Prüfen'];
+  const q = v => { v = String(v ?? ''); return /[;"\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; };
+  const rows = sorted(books).map(b => [b.title, b.author, STATUS[b.status].label, fmt(b.start, b.startApprox), fmt(b.end, b.endApprox),
+    b.pages ?? '', b.pagesRead ?? '', days(b.start, b.end) ?? '', b.note, b.check ? 'ja' : ''].map(q).join(';'));
+  deliver(`leseliste-${stamp()}.csv`, '﻿' + [cols.join(';'), ...rows].join('\r\n'), 'text/csv');
+}
+
+/* ---------- Import (JSON & CSV, tolerant gegenüber alten Formaten) ---------- */
+const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z]/g, '');
+const FIELD = {
+  title: ['titel','title','buch','name'], author: ['autor','autorin','author','autorinnen','verfasser'],
+  start: ['start','begonnen','beginn','startdatum','angefangen','von','started'],
+  end: ['ende','beendet','enddatum','fertig','bis','end','finished','gelesenam'],
+  pages: ['seiten','seitenzahl','pages','seitengesamt','umfang'],
+  pagesRead: ['geleseneseiten','seitengelesen','davongelesen','pagesread','fortschritt'],
+  status: ['status','zustand'], note: ['notiz','notizen','anmerkung','anmerkungen','bemerkung','note','notes','kommentar'],
+  check: ['prufen','pruefen','check'], startApprox: ['startapprox'], endApprox: ['endapprox']
+};
+function fieldOf(key){ const n = norm(key); for (const f in FIELD) if (FIELD[f].includes(n)) return f; return null; }
+function parseDate(v){
+  if (v == null) return { d: '', a: false };
+  let s = String(v).trim(), a = false;
+  if (/^(~|ca\.?|ungef)/i.test(s)){ a = true; s = s.replace(/^(~|ca\.?|ungefähr|ungef\.?)\s*/i, ''); }
+  let m;
+  if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return { d: `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`, a };
+  if ((m = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{2,4})$/))){
+    const y = m[3].length === 2 ? '20' + m[3] : m[3];
+    return { d: `${y}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`, a };
+  }
+  if ((m = s.match(/^(\d{1,2})[./](\d{4})$/))) return { d: `${m[2]}-${m[1].padStart(2,'0')}-01`, a: true };
+  if ((m = s.match(/^(\d{4})$/))) return { d: `${m[1]}-01-01`, a: true };
+  return { d: '', a: false, bad: s };
+}
+function parseStatus(v){
+  const s = norm(v || '');
+  if (!s) return '';
+  if (s.includes('abgebr') || s.includes('abbruch')) return 'abgebrochen';
+  if (s.includes('lesegerade') || s.includes('lesend') || s.includes('aktuell') || s.includes('reading') || s === 'lese') return 'lese';
+  if (s.includes('gelesen') || s.includes('fertig') || s === 'read' || s.includes('done') || s.includes('beendet')) return 'gelesen';
+  if (s.includes('geplant') || s.includes('ungelesen') || s.includes('toread') || s.includes('wunsch')) return 'geplant';
+  if (s.includes('unklar') || s.includes('pruf')) return 'unklar';
+  return '';
+}
+function toBook(o){
+  const b = { id: uid(), title: '', author: '', status: '', start: '', end: '', startApprox: false, endApprox: false,
+    pages: null, pagesRead: null, note: '', check: false };
+  const extra = [];
+  for (const [k, v] of Object.entries(o)){
+    const f = fieldOf(k); if (!f || v == null || v === '') continue;
+    if (f === 'title' || f === 'author' || f === 'note') b[f] = b[f] ? b[f] + ' ' + String(v).trim() : String(v).trim();
+    else if (f === 'start' || f === 'end'){
+      const r = parseDate(v); b[f] = r.d; b[f + 'Approx'] = b[f + 'Approx'] || r.a;
+      if (r.bad){ extra.push(`${f === 'start' ? 'Begonnen' : 'Beendet'}: ${r.bad}`); b.check = true; }
+    }
+    else if (f === 'startApprox' || f === 'endApprox' || f === 'check') b[f] = b[f] || (v === true || /^(1|ja|true|x|yes)$/i.test(String(v).trim()));
+    else if (f === 'status'){ b.status = parseStatus(v) || b.status; if (/pr[üu]f/i.test(v)) b.check = true; }
+    else if (f === 'pages' || f === 'pagesRead'){
+      const s = String(v).trim(); let m;
+      if ((m = s.match(/^~?\s*(\d+)\s*\/\s*(\d+)$/))){ b.pagesRead = +m[1]; b.pages = +m[2]; }
+      else if (/^\d+$/.test(s)) b[f] = +s;
+      else { extra.push(`Seiten: ${s}`); b.check = true; }
+    }
+  }
+  if (extra.length) b.note = [b.note, ...extra].filter(Boolean).join(' · ');
+  if (/pr[üu]fen/i.test(b.note)) b.check = true;
+  if (!b.status) b.status = b.end ? 'gelesen' : b.start ? 'lese' : 'geplant';
+  if (b.status === 'gelesen' && b.pagesRead != null && b.pages && b.pagesRead >= b.pages) b.pagesRead = null;
+  const now = new Date().toISOString(); b.created = b.updated = now;
+  return b.title ? b : null;
+}
+function parseCsv(text){
+  text = text.replace(/^﻿/, '');
+  const first = text.split(/\r?\n/)[0];
+  const sep = [';', '\t', ','].sort((a, b) => first.split(b).length - first.split(a).length)[0];
+  const rows = []; let row = [], cur = '', q = false;
+  for (let i = 0; i < text.length; i++){
+    const c = text[i];
+    if (q){ if (c === '"'){ if (text[i + 1] === '"'){ cur += '"'; i++; } else q = false; } else cur += c; }
+    else if (c === '"') q = true;
+    else if (c === sep){ row.push(cur); cur = ''; }
+    else if (c === '\n' || c === '\r'){ if (c === '\r' && text[i + 1] === '\n') i++; row.push(cur); rows.push(row); row = []; cur = ''; }
+    else cur += c;
+  }
+  if (cur || row.length){ row.push(cur); rows.push(row); }
+  const head = rows.shift() || [];
+  return rows.filter(r => r.some(x => x.trim())).map(r => Object.fromEntries(head.map((h, i) => [h, r[i]])));
+}
+function importText(name, text){
+  let items;
+  const t = text.trim();
+  if (t.startsWith('{') || t.startsWith('[')){
+    const j = JSON.parse(t);
+    items = Array.isArray(j) ? j : (j.books || j.buecher || j.bücher || j.list || j.items || j.data || Object.values(j).find(Array.isArray) || []);
+  } else items = parseCsv(text);
+  // Eigenes Format direkt übernehmen, fremde Formate umwandeln
+  const own = items.length && items.every(o => o && o.id && o.title && o.status in STATUS);
+  const incoming = own ? items.map(o => ({ ...o })) : items.map(toBook).filter(Boolean);
+  if (!incoming.length) return toast('In der Datei wurden keine Bücher gefunden.');
+  let mode = 'replace';
+  if (books.length){
+    const replace = confirm(`${incoming.length} Bücher gefunden.\n\nOK = Liste auf dem Handy ERSETZEN\nAbbrechen = nur neue Bücher HINZUFÜGEN`);
+    mode = replace ? 'replace' : 'merge';
+  }
+  if (mode === 'replace') books = incoming;
+  else {
+    const key = b => norm(b.title) + '|' + norm(b.author);
+    const have = new Set(books.map(key));
+    const add = incoming.filter(b => !have.has(key(b)));
+    add.forEach(b => { if (books.some(x => x.id === b.id)) b.id = uid(); });
+    books.push(...add);
+    toast(`${add.length} neue Bücher hinzugefügt (${incoming.length - add.length} schon vorhanden).`);
+  }
+  save(); state.status = 'alle'; state.year = 'alle'; closeSheets(); render();
+  if (mode === 'replace') toast(`${incoming.length} Bücher importiert.`);
+}
+
+/* ---------- Info ---------- */
+async function renderInfo(){
+  let persisted = null;
+  try { persisted = navigator.storage && navigator.storage.persisted ? await navigator.storage.persisted() : null; } catch {}
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  $('#infoBox').innerHTML = `
+    <b>Wo liegen meine Daten?</b><br>
+    Ausschließlich im Speicher dieses Browsers auf diesem Handy. Nichts wird an einen Server oder an Claude geschickt.<br><br>
+    📚 ${books.length} Bücher gespeichert<br>
+    💾 Letzte Sicherung: ${meta.lastBackup ? new Date(meta.lastBackup).toLocaleDateString('de-DE') : 'noch keine'}<br>
+    📱 Als App installiert: ${standalone ? 'ja' : 'nein – bitte zum Startbildschirm hinzufügen'}<br>
+    🔒 Dauerhafter Speicher: ${persisted === null ? 'unbekannt' : persisted ? 'ja' : 'nicht bestätigt'}<br><br>
+    <b>Wichtig:</b> Wenn du die Browserdaten löschst oder das Handy wechselst, ist die Liste weg.
+    Erstelle deshalb regelmäßig eine Sicherung.`;
+}
+
+/* ---------- Events ---------- */
+$('#chips').addEventListener('click', e => { const c = e.target.closest('.chip'); if (c){ state.status = c.dataset.k; render(); } });
+$('#year').addEventListener('change', e => { state.year = e.target.value; render(); });
+$('#sort').addEventListener('change', e => { state.sort = e.target.value; render(); });
+$('#q').addEventListener('input', e => { state.q = e.target.value; render(); });
+$('#list').addEventListener('click', e => {
+  const d = e.target.closest('[data-done]'); if (d) return finish(d.dataset.done);
+  const p = e.target.closest('[data-progress]'); if (p) return progress(p.dataset.progress);
+  if (e.target.id === 'bannerBackup') return exportJson();
+  const c = e.target.closest('.card'); if (c) openForm(c.dataset.id);
+});
+$('#addBtn').onclick = () => openForm(null);
+$('#saveBtn').onclick = submitForm;
+$('#delBtn').onclick = del;
+$('#fStatus').addEventListener('click', e => {
+  const b = e.target.closest('[data-st]'); if (!b) return;
+  setStatus(b.dataset.st);
+  if (b.dataset.st === 'gelesen' && !$('#fEnd').value) $('#fEnd').value = today();
+  if (b.dataset.st === 'lese') $('#fEnd').value = '';
+  checkDates();
+});
+$('#fEnd').addEventListener('change', () => { if ($('#fEnd').value && (fStatus === 'lese' || fStatus === 'geplant')) setStatus('gelesen'); checkDates(); });
+$('#fStart').addEventListener('change', checkDates);
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => closeSheets());
+$('#menuBtn').onclick = () => { renderInfo(); openSheet('#menu'); };
+$('#mExport').onclick = exportJson;
+$('#mCsv').onclick = exportCsv;
+$('#mImport').onclick = () => $('#fileIn').click();
+$('#fileIn').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { importText(f.name, await f.text()); } catch (err) { toast('Datei konnte nicht gelesen werden.'); console.error(err); }
+};
+$('#mWipe').onclick = () => {
+  if (!books.length) return toast('Die Liste ist schon leer.');
+  if (!confirm(`Wirklich alle ${books.length} Bücher von diesem Handy löschen?`)) return;
+  if (!confirm('Letzte Rückfrage: Hast du eine Sicherung? Das lässt sich nicht rückgängig machen.')) return;
+  books = []; save(); closeSheets(); render(); toast('Alle Daten gelöscht.');
+};
+
+/* ---------- Start ---------- */
+load(); render();
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
