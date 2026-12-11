@@ -6,12 +6,12 @@
 <meta name="theme-color" content="#2f5d50">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Leseliste">
+<meta name="apple-mobile-web-app-title" content="Seitenweise">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<title>Leseliste</title>
+<title>Seitenweise – Leseliste</title>
 <style>
 :root{
   --bg:#f6f3ec; --card:#fff; --ink:#1f2a26; --muted:#6b746f; --line:#e4dfd3;
@@ -24,6 +24,7 @@
   :root{--bg:#141816;--card:#1e2421;--ink:#e9ece9;--muted:#9aa39e;--line:#2d3531;
     --brand:#4f8f7c;--warn-bg:#3d3418;--warn-ink:#f3d98a;}
 }
+[hidden]{display:none!important}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);
   font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
@@ -100,6 +101,8 @@ textarea.in{min-height:90px;resize:vertical}
 .menu .item{display:block;width:100%;text-align:left;background:var(--card);border:0;
   border-radius:12px;padding:14px;margin:8px 0;cursor:pointer}
 .menu .item b{display:block}
+.menu a.item{text-decoration:none;color:inherit}
+.menu a.item.donate{border:1px solid var(--accent)}
 .menu .item span{font-size:13px;color:var(--muted)}
 .info{font-size:13px;color:var(--muted);margin:16px 4px;line-height:1.6}
 .toast{position:fixed;left:50%;bottom:calc(100px + var(--safe-b));transform:translateX(-50%);
@@ -107,6 +110,16 @@ textarea.in{min-height:90px;resize:vertical}
   gap:12px;align-items:center;max-width:90vw;font-size:14px}
 .toast.show{display:flex}
 .toast button{background:none;border:0;color:var(--accent);font-weight:700;cursor:pointer}
+/* Hilfe */
+.help p,.help li{font-size:15px;line-height:1.5}
+.help .lead{margin-top:0}
+.help details{background:var(--card);border-radius:12px;padding:4px 14px;margin:10px 0}
+.help summary{font-weight:600;padding:10px 0;cursor:pointer;list-style-position:outside}
+.help ul{padding-left:20px;margin:4px 0 10px}
+.help .warn{background:var(--warn-bg);color:var(--warn-ink);padding:10px;border-radius:10px;font-size:14px}
+.help .small{font-size:13px;color:var(--muted)}
+.help .k{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:0 6px}
+.help a{color:var(--brand)}
 /* Tabs */
 .tabs{display:flex;gap:4px;margin-top:10px;background:rgba(0,0,0,.18);border-radius:12px;padding:3px}
 .tabs button{flex:1;border:0;background:none;color:#fff;padding:8px;border-radius:9px;font-weight:600;cursor:pointer;opacity:.8}
@@ -146,7 +159,8 @@ ol.rank small{color:var(--muted)}
 <body>
 <header>
   <div class="top">
-    <h1>Leseliste <small id="count"></small></h1>
+    <h1>Seitenweise <small id="count"></small></h1>
+    <button class="iconbtn" id="helpBtn" aria-label="Hilfe">?</button>
     <button class="iconbtn" id="menuBtn" aria-label="Daten &amp; Sicherung">⋯</button>
   </div>
   <div class="tabs" role="tablist">
@@ -220,11 +234,87 @@ ol.rank small{color:var(--muted)}
   </header>
   <div class="body menu">
     <button class="item" id="mExport"><b>💾 Sicherung erstellen</b><span>Alle Bücher als Datei speichern oder teilen (z. B. per Mail, in Google Drive/iCloud)</span></button>
-    <button class="item" id="mImport"><b>📂 Sicherung / Liste importieren</b><span>JSON- oder CSV-Datei laden – auch die Datei der alten PC-Version</span></button>
+    <button class="item" id="mImport"><b>📂 Sicherung / Liste importieren</b><span>JSON- oder CSV-Datei laden, z. B. eine Sicherung oder eine Excel-Liste</span></button>
     <button class="item" id="mCsv"><b>📊 Als CSV exportieren</b><span>Für Excel / Tabellenprogramme</span></button>
+    <button class="item" id="mShare"><b>📤 App weiterempfehlen</b><span>Link zur App teilen – deine Bücher werden dabei nicht geteilt</span></button>
+    <a class="item donate" id="mDonate" hidden target="_blank" rel="noopener"><b>☕ Seitenweise unterstützen</b><span>Freiwillig – die App bleibt kostenlos und werbefrei</span></a>
+    <button class="item" data-help><b>❓ Hilfe &amp; Datenschutz</b><span>Anleitung, Sicherung, Handywechsel, Lizenz</span></button>
     <button class="item" id="mWipe"><b style="color:var(--danger)">🗑 Alle Daten löschen</b><span>Leert die Liste auf diesem Handy</span></button>
     <input type="file" id="fileIn" accept=".json,.csv,.txt,application/json,text/csv,text/plain" hidden>
     <div class="info" id="infoBox"></div>
+  </div>
+</section>
+
+
+<!-- Hilfe -->
+<section class="sheet" id="help">
+  <header>
+    <button class="iconbtn" data-close aria-label="Schließen">✕</button>
+    <h1>Hilfe &amp; Datenschutz</h1>
+  </header>
+  <div class="body help">
+    <p class="lead">📖 <b>Seitenweise</b> ist eine persönliche Leseliste für das Handy. Sie funktioniert ohne Anmeldung, ohne Konto und nach dem ersten Öffnen auch ohne Internet.</p>
+
+    <details open><summary>📲 App installieren</summary>
+      <p><b>iPhone (Safari):</b> Teilen-Symbol <span class="k">⬆︎</span> → <b>Zum Home-Bildschirm</b> → Hinzufügen.</p>
+      <p><b>Android (Chrome):</b> Menü <span class="k">⋮</span> → <b>App installieren</b> bzw. <b>Zum Startbildschirm hinzufügen</b>.</p>
+      <p class="warn">iPhone: Die installierte App hat einen <b>eigenen Speicher</b>, getrennt von Safari. Trage Bücher nur in der App vom Home-Bildschirm ein. Wird das Symbol gelöscht, ist auch die Liste weg – vorher sichern!</p>
+    </details>
+
+    <details><summary>✏️ Bücher erfassen</summary>
+      <ul>
+        <li><b>+</b> unten rechts legt ein neues Buch an (Status „Lese gerade“, Beginn heute).</li>
+        <li><b>✓ Fertig gelesen</b> auf der Karte setzt das Enddatum auf heute.</li>
+        <li><b>Seite …</b> merkt sich, wie weit du bist – mit Fortschrittsbalken.</li>
+        <li>Karte antippen = bearbeiten oder löschen. Nach dem Löschen gibt es kurz „Rückgängig“.</li>
+        <li><b>ungefähr</b> markiert unsichere Daten (Anzeige mit ~).</li>
+        <li><b>⚠ prüfen</b> markiert Einträge, die du später klären willst – eigener Filter in der Liste.</li>
+        <li>Status <b>Abgebrochen</b> mit „Davon gelesen“ zählt die gelesenen Seiten trotzdem in der Statistik.</li>
+      </ul>
+    </details>
+
+    <details><summary>📊 So wird gezählt</summary>
+      <ul>
+        <li>Ein Buch zählt in dem Monat, in dem es <b>beendet</b> wurde (Status „Gelesen“ mit Enddatum).</li>
+        <li>Seiten wahlweise <b>im Abschlussmonat</b> oder <b>über die Lesezeit verteilt</b> (gleichmäßig pro Tag).</li>
+        <li>„Tage pro Buch“ ist der Median – einzelne sehr lange Lektüren verzerren ihn kaum.</li>
+        <li>Für „Am schnellsten gelesen“ zählen nur Bücher mit genauen Daten.</li>
+      </ul>
+    </details>
+
+    <details><summary>💾 Sicherung &amp; Handywechsel</summary>
+      <p>Deine Liste existiert <b>nur auf diesem Gerät</b>. Erstelle deshalb regelmäßig eine Sicherung: <b>⋯ → Sicherung erstellen</b> und die Datei z. B. in iCloud Drive, Google Drive oder per Mail ablegen. Die App erinnert dich nach 14 Tagen.</p>
+      <p><b>Neues Handy:</b> App dort installieren → <b>⋯ → Sicherung / Liste importieren</b> → Sicherungsdatei wählen.</p>
+      <p><b>Vorhandene Liste übernehmen:</b> Der Import liest auch CSV-Dateien (z. B. aus Excel). Erkannt werden Spalten wie Titel, Autor, Begonnen, Beendet, Seiten, Status, Notiz; Datumsangaben wie 31.12.2024 oder ~03.2023.</p>
+    </details>
+
+    <details><summary>🔒 Datenschutz</summary>
+      <ul>
+        <li>Deine Bücher werden <b>ausschließlich lokal</b> im Speicher dieses Browsers bzw. dieser App gespeichert.</li>
+        <li>Es gibt <b>keinen Server</b>, keine Anmeldung, keine Cookies, kein Tracking, keine Werbung und keine eingebundenen fremden Dienste.</li>
+        <li>Die App-Dateien selbst werden über <b>GitHub Pages</b> ausgeliefert. Beim Laden bzw. Aktualisieren der App erhält GitHub dabei technisch übliche Verbindungsdaten (z. B. IP-Adresse) – aber nie deine Leseliste.</li>
+        <li>Sicherungsdateien enthalten deine Liste. Wohin du sie speicherst oder schickst, entscheidest du.</li>
+      </ul>
+    </details>
+
+    <details><summary>📤 App weitergeben</summary>
+      <p>Teile einfach den Link zur App. Jede Person startet mit einer eigenen, leeren Liste – niemand sieht die Bücher anderer.</p>
+      <p><button class="btn primary" id="hShare">Link teilen</button></p>
+      <p class="small">Neue Versionen der App werden automatisch geladen, sobald Internet verfügbar ist. Deine Daten bleiben dabei erhalten.</p>
+    </details>
+
+    <details class="donate" hidden><summary>☕ Unterstützen</summary>
+      <p>Seitenweise ist kostenlos, ohne Werbung und ohne Tracking – und soll es bleiben. Wenn dir die App gefällt, kannst du die Entwicklung freiwillig mit einem kleinen Betrag unterstützen.</p>
+      <p><a class="btn primary" id="hDonate" target="_blank" rel="noopener" style="text-decoration:none;display:inline-block">☕ Unterstützen</a></p>
+      <p class="small">Der Link öffnet eine externe Seite (<span id="donateHost"></span>). Dort gelten deren Datenschutzbestimmungen. Die App selbst überträgt dabei keine Daten.</p>
+    </details>
+
+    <details><summary>⚖️ Lizenz &amp; Haftung</summary>
+      <p>Seitenweise ist freie Software unter der <b>MIT-Lizenz</b>: Du darfst sie kostenlos nutzen, kopieren, verändern und weitergeben, solange der Lizenzhinweis erhalten bleibt.</p>
+      <p>Die App wird ohne Gewähr bereitgestellt. Für verlorene Daten wird keine Haftung übernommen – bitte regelmäßig sichern.</p>
+      <p class="small">Quellcode und Lizenztext: <a href="https://github.com/laja-cloud/leseliste" target="_blank" rel="noopener">github.com/laja-cloud/leseliste</a></p>
+    </details>
+    <p class="small" style="text-align:center;margin-top:20px">Seitenweise · Version <span id="appVersion"></span></p>
   </div>
 </section>
 
@@ -346,7 +436,8 @@ function render(){
   let html = backupBanner();
   if (!books.length){
     html += `<div class="empty"><p style="font-size:44px;margin:0">📚</p><p>Noch keine Bücher.</p>
-      <p>Tippe auf <b>+</b>, um ein Buch hinzuzufügen,<br>oder importiere deine bisherige Liste über <b>⋯</b>.</p></div>`;
+      <p>Tippe auf <b>+</b>, um ein Buch hinzuzufügen,<br>oder importiere eine vorhandene Liste über <b>⋯</b>.</p>
+      <p><button class="btn primary" data-help>Kurzanleitung lesen</button></p></div>`;
   } else if (!list.length){
     html += `<div class="empty">Keine Treffer für diese Auswahl.</div>`;
   } else if (state.sort === 'title' || state.sort === 'author'){
@@ -484,8 +575,8 @@ async function deliver(name, text, type){
   return true;
 }
 async function exportJson(){
-  const data = JSON.stringify({ app: 'Leseliste', version: 1, exported: new Date().toISOString(), books }, null, 2);
-  if (await deliver(`leseliste-${stamp()}.json`, data, 'application/json')){
+  const data = JSON.stringify({ app: 'Seitenweise', version: 1, exported: new Date().toISOString(), books }, null, 2);
+  if (await deliver(`seitenweise-${stamp()}.json`, data, 'application/json')){
     meta.lastBackup = new Date().toISOString(); saveMeta(); render(); renderInfo();
     toast('Sicherung erstellt.');
   }
@@ -495,7 +586,7 @@ function exportCsv(){
   const q = v => { v = String(v ?? ''); return /[;"\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; };
   const rows = sorted(books).map(b => [b.title, b.author, STATUS[b.status].label, fmt(b.start, b.startApprox), fmt(b.end, b.endApprox),
     b.pages ?? '', b.pagesRead ?? '', days(b.start, b.end) ?? '', b.note, b.check ? 'ja' : ''].map(q).join(';'));
-  deliver(`leseliste-${stamp()}.csv`, '﻿' + [cols.join(';'), ...rows].join('\r\n'), 'text/csv');
+  deliver(`seitenweise-${stamp()}.csv`, '﻿' + [cols.join(';'), ...rows].join('\r\n'), 'text/csv');
 }
 
 /* ---------- Import (JSON & CSV, tolerant gegenüber alten Formaten) ---------- */
@@ -816,6 +907,28 @@ $('#stats').addEventListener('click', e => {
   const id = col.parentElement.dataset.chart, i = +col.dataset.i;
   st.sel[id] = st.sel[id] === i ? null : i; renderStats();
 });
+
+/* ---------- Hilfe & Teilen ---------- */
+const APP_VERSION = '1.2';
+const APP_URL = 'https://laja-cloud.github.io/leseliste/';
+// Unterstützen-Link: leer lassen = Knopf ausgeblendet. Nur https-Links.
+const DONATE_URL = 'https://ko-fi.com/S3B62C8VP8';
+if (/^https:\/\//.test(DONATE_URL)){
+  $('#mDonate').href = $('#hDonate').href = DONATE_URL;
+  $('#donateHost').textContent = new URL(DONATE_URL).hostname;
+  document.querySelectorAll('.donate').forEach(el => el.hidden = false);
+}
+function openHelp(){ closeSheets(true); $('#appVersion').textContent = APP_VERSION; openSheet('#help'); meta.helpSeen = true; saveMeta(); }
+async function shareApp(){
+  const data = { title: 'Seitenweise', text: 'Seitenweise – eine einfache Leseliste fürs Handy. Kostenlos, ohne Anmeldung, die Daten bleiben auf deinem Gerät.', url: APP_URL };
+  if (navigator.share){ try { await navigator.share(data); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(APP_URL); toast('Link kopiert: ' + APP_URL); }
+  catch { prompt('Link zur App:', APP_URL); }
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-help]')){ e.preventDefault(); openHelp(); } });
+$('#helpBtn').onclick = openHelp;
+$('#mShare').onclick = shareApp;
+$('#hShare').onclick = shareApp;
 
 /* ---------- Start ---------- */
 load(); render();
