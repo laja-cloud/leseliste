@@ -107,7 +107,40 @@ textarea.in{min-height:90px;resize:vertical}
   gap:12px;align-items:center;max-width:90vw;font-size:14px}
 .toast.show{display:flex}
 .toast button{background:none;border:0;color:var(--accent);font-weight:700;cursor:pointer}
-@media (min-width:700px){main,.chips,.row,.sheet .body{max-width:680px;margin-left:auto;margin-right:auto}}
+/* Tabs */
+.tabs{display:flex;gap:4px;margin-top:10px;background:rgba(0,0,0,.18);border-radius:12px;padding:3px}
+.tabs button{flex:1;border:0;background:none;color:#fff;padding:8px;border-radius:9px;font-weight:600;cursor:pointer;opacity:.8}
+.tabs button.on{background:#fff;color:var(--brand);opacity:1}
+body.stats-mode #listView,body.stats-mode #q,body.stats-mode .fab{display:none}
+body:not(.stats-mode) #stats{display:none}
+/* Statistik */
+#stats{padding:8px 12px calc(40px + var(--safe-b))}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.tile{background:var(--card);border-radius:var(--radius);padding:12px 14px}
+.tile .v{font-size:26px;font-weight:700;line-height:1.1}
+.tile .l{font-size:13px;color:var(--muted);margin-top:2px}
+.tile .d{font-size:12px;color:var(--muted);margin-top:4px}
+.panel{background:var(--card);border-radius:var(--radius);padding:14px;margin:10px 0}
+.panel h3{margin:0 0 2px;font-size:16px}
+.panel .sub{font-size:13px;color:var(--muted);margin-bottom:10px}
+.chart{display:flex;align-items:flex-end;gap:3px;height:150px;border-bottom:1px solid var(--line);position:relative}
+.chart .col{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;cursor:pointer;min-width:0}
+.chart .bar{width:70%;max-width:34px;background:var(--brand);border-radius:4px 4px 0 0;min-height:0}
+.chart .col.sel .bar{background:var(--accent)}
+.chart .col .val{font-size:11px;color:var(--muted);margin-bottom:2px;white-space:nowrap}
+.axis{display:flex;gap:3px;margin-top:4px}
+.axis span{flex:1;text-align:center;font-size:11px;color:var(--muted);min-width:0;overflow:hidden}
+.readout{font-size:14px;margin-top:8px;min-height:1.4em}
+.seg.small button{padding:6px 10px;font-size:13px}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+table.t th,table.t td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right}
+table.t th:first-child,table.t td:first-child{text-align:left}
+table.t th{font-size:12px;color:var(--muted);font-weight:600}
+ol.rank{margin:0;padding-left:20px;font-size:14px}
+ol.rank li{margin:6px 0}
+ol.rank small{color:var(--muted)}
+.foot{font-size:12px;color:var(--muted);margin:14px 4px;line-height:1.5}
+@media (min-width:700px){main,.chips,.row,.sheet .body,#stats{max-width:680px;margin-left:auto;margin-right:auto}}
 </style>
 </head>
 <body>
@@ -116,8 +149,13 @@ textarea.in{min-height:90px;resize:vertical}
     <h1>Leseliste <small id="count"></small></h1>
     <button class="iconbtn" id="menuBtn" aria-label="Daten &amp; Sicherung">⋯</button>
   </div>
+  <div class="tabs" role="tablist">
+    <button class="on" data-tab="list" role="tab">📚 Liste</button>
+    <button data-tab="stats" role="tab">📊 Statistik</button>
+  </div>
   <input class="search" id="q" type="search" placeholder="Titel, Autor, Notiz suchen …" autocomplete="off">
 </header>
+<div id="listView">
 <div class="chips" id="chips"></div>
 <div class="row">
   <select id="year" aria-label="Jahr"></select>
@@ -129,6 +167,8 @@ textarea.in{min-height:90px;resize:vertical}
   </select>
 </div>
 <main id="list"></main>
+</div>
+<section id="stats"></section>
 <button class="fab" id="addBtn" aria-label="Buch hinzufügen">+</button>
 
 <!-- Formular -->
@@ -622,10 +662,171 @@ $('#mWipe').onclick = () => {
   books = []; save(); closeSheets(); render(); toast('Alle Daten gelöscht.');
 };
 
+
+/* ---------- Statistik ---------- */
+const MON = ['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
+const MON_L = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+let st = { year: 'alle', pages: meta_get('pagesMode', 'end'), sel: {} };
+function meta_get(k, d){ try { return (JSON.parse(localStorage.getItem(META)) || {})[k] || d; } catch { return d; } }
+const nf = n => Math.round(n).toLocaleString('de-DE');
+// Gelesene Seiten eines Buchs (ganz gelesen = alle Seiten, abgebrochen = gelesene Seiten)
+function readPages(b){
+  if (b.status === 'gelesen') return b.pages || 0;
+  if (b.status === 'abgebrochen') return b.pagesRead || 0;
+  return 0;
+}
+// Seiten auf Monate verteilen: entweder alles in den Abschlussmonat oder gleichmäßig über die Lesetage
+function pagesByMonth(){
+  const m = new Map(); // 'YYYY-MM' -> Seiten
+  const add = (k, v) => m.set(k, (m.get(k) || 0) + v);
+  for (const b of books){
+    const p = readPages(b); if (!p || !b.end) continue;
+    const n = days(b.start, b.end);
+    if (st.pages === 'end' || !n) { add(b.end.slice(0, 7), p); continue; }
+    const per = p / n, d = new Date(b.start + 'T12:00:00');
+    for (let i = 0; i < n; i++){ add(d.toISOString().slice(0, 7), per); d.setDate(d.getDate() + 1); }
+  }
+  return m;
+}
+function finished(){ return books.filter(b => b.status === 'gelesen' && b.end); }
+function barChart(id, labels, values, fmtVal, describe){
+  const max = Math.max(...values, 0) || 1;
+  const sel = st.sel[id];
+  const showAll = values.length <= 8;
+  const peak = values.indexOf(Math.max(...values));
+  return `<div class="chart" data-chart="${id}" role="img" aria-label="${esc(describe)}">` + values.map((v, i) =>
+    `<div class="col ${sel === i ? 'sel' : ''}" data-i="${i}">
+      ${(showAll || i === peak || sel === i) && v ? `<span class="val">${fmtVal(v)}</span>` : ''}
+      <div class="bar" style="height:${(v / max * 85).toFixed(1)}%"></div></div>`).join('') +
+    `</div><div class="axis">${labels.map(l => `<span>${l}</span>`).join('')}</div>`;
+}
+function renderStats(){
+  const fin = finished();
+  const years = [...new Set(fin.map(b => b.end.slice(0, 4)))].sort();
+  if (st.year !== 'alle' && !years.includes(st.year)) st.year = 'alle';
+  const pm = pagesByMonth();
+  const inYear = b => st.year === 'alle' || b.end.startsWith(st.year);
+  const set = fin.filter(inYear);
+  const pagesTotal = [...pm].filter(([k]) => st.year === 'alle' || k.startsWith(st.year)).reduce((a, [, v]) => a + v, 0);
+  const durs = set.map(b => days(b.start, b.end)).filter(Boolean);
+  const withPages = set.filter(b => b.pages);
+  const avgPages = withPages.length ? withPages.reduce((a, b) => a + b.pages, 0) / withPages.length : 0;
+  const median = a => { if (!a.length) return 0; const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+  // Zeitraum für "Seiten pro Tag"
+  let spanDays;
+  if (st.year === 'alle'){
+    const first = fin.map(b => b.start || b.end).sort()[0];
+    spanDays = first ? days(first, today()) : 0;
+  } else {
+    const yEnd = st.year === today().slice(0, 4) ? today() : `${st.year}-12-31`;
+    spanDays = days(`${st.year}-01-01`, yEnd);
+  }
+  const missing = set.filter(b => !b.pages).length;
+  const reading = books.filter(b => b.status === 'lese').length;
+
+  // Vorjahresvergleich (gleicher Zeitraum bis heute)
+  let cmp = '';
+  if (st.year !== 'alle' && st.year === today().slice(0, 4)){
+    const prev = String(+st.year - 1), cut = prev + today().slice(4);
+    const pv = fin.filter(b => b.end.startsWith(prev) && b.end <= cut).length;
+    if (fin.some(b => b.end.startsWith(prev))) cmp = `Vorjahr bis heute: ${pv}`;
+  }
+
+  let html = `<div class="row" style="padding:6px 4px">
+      <select id="stYear" aria-label="Zeitraum"><option value="alle">Alle Jahre</option>${years.slice().reverse().map(y => `<option ${st.year === y ? 'selected' : ''}>${y}</option>`).join('')}</select></div>`;
+  if (!fin.length){
+    $('#stats').innerHTML = html + `<div class="empty">Noch keine gelesenen Bücher mit Enddatum.</div>`; return;
+  }
+  html += `<div class="tiles">
+    <div class="tile"><div class="v">${set.length}</div><div class="l">Bücher gelesen</div>${cmp ? `<div class="d">${cmp}</div>` : ''}</div>
+    <div class="tile"><div class="v">${nf(pagesTotal)}</div><div class="l">Seiten gelesen</div>${missing ? `<div class="d">${missing} ohne Seitenzahl</div>` : ''}</div>
+    <div class="tile"><div class="v">${spanDays ? (pagesTotal / spanDays).toLocaleString('de-DE', { maximumFractionDigits: 1 }) : '–'}</div><div class="l">Seiten pro Tag</div><div class="d">im Schnitt, ${st.year === 'alle' ? 'seit Beginn' : 'im Jahr'}</div></div>
+    <div class="tile"><div class="v">${durs.length ? nf(median(durs)) : '–'}</div><div class="l">Tage pro Buch</div><div class="d">Median · Ø ${nf(avgPages)} Seiten/Buch</div></div>
+  </div>`;
+
+  // Diagramme: Alle Jahre -> pro Jahr, ein Jahr -> pro Monat
+  let labels, keys;
+  if (st.year === 'alle'){ keys = years; labels = years.map(y => "'" + y.slice(2)); }
+  else { keys = MON.map((_, i) => `${st.year}-${String(i + 1).padStart(2, '0')}`); labels = MON.map(m => m[0]); }
+  const bookVals = keys.map(k => fin.filter(b => b.end.startsWith(k)).length);
+  const pageVals = keys.map(k => st.year === 'alle'
+    ? [...pm].filter(([m]) => m.startsWith(k)).reduce((a, [, v]) => a + v, 0) : (pm.get(k) || 0));
+  const unit = st.year === 'alle' ? 'Jahr' : 'Monat';
+  const name = k => st.year === 'alle' ? k : `${MON_L[+k.slice(5) - 1]} ${st.year}`;
+  st._keys = keys; st._name = name; st._books = bookVals; st._pages = pageVals;
+
+  const readout = id => {
+    const i = st.sel[id]; if (i == null) return 'Tippe auf einen Balken für Details.';
+    if (id === 'b'){
+      const list = fin.filter(b => b.end.startsWith(keys[i])).sort((a, b) => a.end.localeCompare(b.end));
+      return `<b>${name(keys[i])}: ${bookVals[i]} ${bookVals[i] === 1 ? 'Buch' : 'Bücher'}</b>` +
+        (list.length && list.length <= 12 ? `<br><small>${list.map(b => esc(b.title)).join(' · ')}</small>` : '');
+    }
+    return `<b>${name(keys[i])}: ${nf(pageVals[i])} Seiten</b>`;
+  };
+  html += `<div class="panel"><h3>Bücher pro ${unit}</h3><div class="sub">gezählt im Monat, in dem du sie beendet hast</div>
+    ${barChart('b', labels, bookVals, v => v, `Bücher pro ${unit}: ` + keys.map((k, i) => `${name(k)} ${bookVals[i]}`).join(', '))}
+    <div class="readout" id="ro-b">${readout('b')}</div></div>`;
+  html += `<div class="panel"><h3>Seiten pro ${unit}</h3>
+    <div class="seg small" id="pagesMode" style="margin:6px 0 10px">
+      <button class="${st.pages === 'end' ? 'on' : ''}" data-pm="end">im Abschlussmonat</button>
+      <button class="${st.pages === 'spread' ? 'on' : ''}" data-pm="spread">über Lesezeit verteilt</button></div>
+    ${barChart('p', labels, pageVals, v => v >= 1000 ? (v / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + 'k' : nf(v), `Seiten pro ${unit}: ` + keys.map((k, i) => `${name(k)} ${nf(pageVals[i])}`).join(', '))}
+    <div class="readout" id="ro-p">${readout('p')}</div></div>`;
+
+  // Tabelle pro Jahr (immer, auch als Textansicht der Diagramme)
+  const rows = years.slice().reverse().map(y => {
+    const f = fin.filter(b => b.end.startsWith(y));
+    const p = [...pm].filter(([m]) => m.startsWith(y)).reduce((a, [, v]) => a + v, 0);
+    const wp = f.filter(b => b.pages);
+    return `<tr><td>${y}</td><td>${f.length}</td><td>${nf(p)}</td><td>${wp.length ? nf(wp.reduce((a, b) => a + b.pages, 0) / wp.length) : '–'}</td><td>${nf(median(f.map(b => days(b.start, b.end)).filter(Boolean)))}</td></tr>`;
+  }).join('');
+  html += `<div class="panel"><h3>Jahresübersicht</h3>
+    <table class="t"><thead><tr><th>Jahr</th><th>Bücher</th><th>Seiten</th><th>Ø Seiten</th><th>Tage/Buch</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+
+  // Ranglisten
+  const authors = new Map();
+  for (const b of set) if (b.author) authors.set(b.author, (authors.get(b.author) || 0) + 1);
+  const topA = [...authors].filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'de')).slice(0, 5);
+  const longest = withPages.slice().sort((a, b) => b.pages - a.pages).slice(0, 3);
+  const speed = set.filter(b => b.pages && days(b.start, b.end) && !b.startApprox && !b.endApprox)
+    .map(b => ({ b, v: b.pages / days(b.start, b.end) })).sort((a, b) => b.v - a.v);
+  const li = (t, sub) => `<li>${esc(t)} <small>${sub}</small></li>`;
+  if (topA.length) html += `<div class="panel"><h3>Meistgelesene Autor/innen</h3><ol class="rank">${topA.map(([a, n]) => li(a, `${n} Bücher`)).join('')}</ol></div>`;
+  if (longest.length) html += `<div class="panel"><h3>Dickste Bücher</h3><ol class="rank">${longest.map(b => li(b.title, `${nf(b.pages)} S.`)).join('')}</ol></div>`;
+  if (speed.length > 3) html += `<div class="panel"><h3>Am schnellsten gelesen</h3><ol class="rank">${speed.slice(0, 3).map(x => li(x.b.title, `${x.v.toLocaleString('de-DE', { maximumFractionDigits: 0 })} S./Tag`)).join('')}</ol></div>`;
+
+  html += `<p class="foot">Gezählt werden Bücher mit Status „Gelesen“ und Enddatum. Bei „Abgebrochen“ fließen die gelesenen Seiten in die Seitenzahl ein.
+    ${reading ? `${reading} ${reading === 1 ? 'Buch liest' : 'Bücher liest'} du gerade – sie zählen, sobald sie fertig sind.` : ''}
+    ${books.some(b => b.check) ? ' Einträge mit „⚠ prüfen“ können die Zahlen verfälschen.' : ''}</p>`;
+  $('#stats').innerHTML = html;
+}
+function setTab(t){
+  document.body.classList.toggle('stats-mode', t === 'stats');
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  if (t === 'stats') renderStats();
+  window.scrollTo(0, 0);
+}
+document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab); });
+$('#stats').addEventListener('change', e => { if (e.target.id === 'stYear'){ st.year = e.target.value; st.sel = {}; renderStats(); } });
+$('#stats').addEventListener('click', e => {
+  const pmb = e.target.closest('[data-pm]');
+  if (pmb){ st.pages = pmb.dataset.pm; meta.pagesMode = st.pages; saveMeta(); renderStats(); return; }
+  const col = e.target.closest('.col'); if (!col) return;
+  const id = col.parentElement.dataset.chart, i = +col.dataset.i;
+  st.sel[id] = st.sel[id] === i ? null : i; renderStats();
+});
+
 /* ---------- Start ---------- */
 load(); render();
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')){
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  // Neue App-Version verfügbar -> einmal neu laden (Daten bleiben erhalten)
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController && !reloaded){ reloaded = true; location.reload(); } });
+}
 </script>
 </body>
 </html>
