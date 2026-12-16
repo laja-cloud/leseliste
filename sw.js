@@ -1,4 +1,4 @@
-const CACHE = 'leseliste-v5';
+const CACHE = 'leseliste-v6';
 const FILES = ['./', './index.html', './manifest.webmanifest',
   './icon-192.png', './icon-512.png', './apple-touch-icon.png', './icon.svg'];
 self.addEventListener('install', e => {

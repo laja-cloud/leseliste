@@ -1,19 +1,24 @@
-# Leseliste – Handy-App
+# Seitenweise – Anleitung
 
 Die App läuft komplett auf dem Handy. Die Daten liegen nur im Speicher des Handys.
 Sie werden an keinen Server und nicht an Claude geschickt.
 
 ## Einmalig: App ins Netz stellen (kostenlos, GitHub Pages)
+Du willst die App einfach nur nutzen? Dann überspringe diesen Abschnitt und öffne
+https://laja-cloud.github.io/leseliste/ direkt auf dem Handy.
+
+Der Abschnitt ist nur für dich, wenn du eine eigene Kopie der App ins Netz stellen willst.
 Die Webadresse brauchst du nur, um die App einmal aufs Handy zu laden.
 Deine Bücher landen dabei **nicht** auf GitHub.
 
 1. Auf github.com ein kostenloses Konto anlegen.
-2. Oben rechts **+** → **New repository**, Name z. B. `leseliste`, **Public**, **Create**.
-3. **uploading an existing file** wählen und diese 7 Dateien auswählen:
+2. Oben rechts **+** → **New repository**, Name z. B. `seitenweise`, **Public**, **Create**.
+3. **uploading an existing file** wählen und diese 7 App-Dateien auswählen:
    index.html, sw.js, manifest.webmanifest, icon.svg, icon-192.png, icon-512.png, apple-touch-icon.png
-   → **Commit changes**. (ANLEITUNG.md muss nicht hoch.)
+   → **Commit changes**.
+   Optional, aber empfohlen: README.md, LICENSE und ANLEITUNG.md – für die App selbst sind sie nicht nötig.
 4. **Settings** → **Pages** → Source: *Deploy from a branch*, Branch: *main* / *(root)* → **Save**.
-5. Nach 1–2 Minuten ist die App erreichbar unter `https://DEINNAME.github.io/leseliste/`.
+5. Nach 1–2 Minuten ist die App erreichbar unter `https://DEINNAME.github.io/seitenweise/`.
 
 ## Auf dem Handy installieren
 - **Android (Chrome):** Adresse öffnen → Menü ⋮ → **Zum Startbildschirm hinzufügen** / **App installieren**.

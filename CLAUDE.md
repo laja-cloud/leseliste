@@ -17,6 +17,8 @@ für das Handy, vor allem für das iPhone (Safari → „Zum Home-Bildschirm“)
 | `manifest.webmanifest` | App-Name, Farben, Symbole für „Zum Startbildschirm“ |
 | `icon.svg`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` | App-Symbole (Buch + Lesezeichen) |
 | `ANLEITUNG.md` | Anleitung zum Einrichten und Installieren |
+| `README.md` | Startseite des Repos auf GitHub |
+| `LICENSE` | MIT-Lizenz |
 | `CLAUDE.md` | Diese Datei |
 
 **Keine Unterordner anlegen.** Der Nutzer lädt Dateien bisher vom iPhone über GitHub „Add file → Upload files“ hoch, und das funktioniert nur mit flachen Dateien.
@@ -39,17 +41,14 @@ für das Handy, vor allem für das iPhone (Safari → „Zum Home-Bildschirm“)
 
 ## Regeln bei jeder Änderung
 1. **Keine Buchdaten ins Repo.** Das Repo ist öffentlich, die Bücher des Nutzers liegen nur auf seinem Handy. Keine Beispiel-Exporte mit echten Daten hochladen.
-2. **Cache-Namen in `sw.js` erhöhen** (`leseliste-v5` → `leseliste-v6` …), sobald sich eine gecachte Datei ändert. Sonst sehen Nutzer die neue Version eventuell nicht.
+2. **Cache-Namen in `sw.js` erhöhen** (aktuell `leseliste-v6`, dann `leseliste-v7` …), sobald sich eine gecachte Datei ändert. Sonst sehen Nutzer die neue Version eventuell nicht.
 3. **`APP_VERSION` in `index.html` erhöhen.**
 4. Alles muss **offline** funktionieren: keine externen Bibliotheken, Schriften oder CDNs, keine Server-Aufrufe.
 5. Auf dem **iPhone in Safari** denken: Touch-Bedienung, Safe-Area, kleiner Bildschirm.
 6. Am Ende dem Nutzer sagen, **welche Dateien** er hochladen muss.
 
 ## Offene Punkte / Aufräumen
-- `manifest.webmanifest` heißt noch „Leseliste“ und sollte auf „Seitenweise“ umgestellt werden (`name`, `short_name`, `description`).
-- `README.md` und `LICENSE` (MIT) fehlen im Repo, obwohl sie erstellt wurden. Sie müssten noch hochgeladen werden.
-- Datei `leseliste_app` ist ein leerer Überrest und kann gelöscht werden.
-- `ANLEITUNG.md` spricht noch von „Leseliste“ und „7 Dateien“, beides prüfen und aktualisieren.
+- Erledigt (Version 1.2.1): Manifest auf „Seitenweise“ umgestellt, README.md und LICENSE angelegt, `leseliste_app` gelöscht, ANLEITUNG.md aktualisiert.
 
 ## Ideen für Erweiterungen
 - Bewertungen (Sterne)

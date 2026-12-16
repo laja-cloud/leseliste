@@ -1,7 +1,7 @@
 {
-  "name": "Leseliste",
-  "short_name": "Leseliste",
-  "description": "Meine Bücher – offline, Daten nur auf dem Handy",
+  "name": "Seitenweise",
+  "short_name": "Seitenweise",
+  "description": "Seitenweise – deine persönliche Leseliste. Offline, ohne Anmeldung, die Daten bleiben auf dem Handy.",
   "lang": "de",
   "start_url": "./",
   "scope": "./",
